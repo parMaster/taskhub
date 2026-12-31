@@ -57,7 +57,7 @@ web 2
  ◌ #43  New logo files from design               waiting    5h
 ```
 
-- **Add a task:** type one line and press Enter. `@name` anywhere in it picks the project. Without one, the task goes to the project shown at the right, which is the one of the newest task.
+- **Add a task** by typing one line and pressing Enter. On a tablet, you can also tap **Add** at the right edge of the field. `@name` anywhere in the line picks the project. Without one, the task goes to the project shown at the right, which is the one of the newest task.
 - **Or name a folder:** `@~/src/api Fix the export` puts the task into the project of that folder.
 - **Finish it:** click the circle. Click it again under "done" to reopen the task.
 - **Click a task** to set its state (left, needs me, waiting, done) and to add notes. Cmd-Enter saves a note. Addresses that start with `https://` become links.

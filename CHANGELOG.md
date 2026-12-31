@@ -2,6 +2,10 @@
 
 Versions of the program `taskhub` and of its plugin, newest first.
 
+## taskhub 0.11.2 - 2026-12-31
+
+- On a tablet, the Add button fills the height of the task field and gives visual feedback when tapped.
+
 ## taskhub 0.11.1 - 2026-12-31
 
 - On a tablet, TaskHub keeps its background visible while a Webrev review loads so the screen no longer flashes white.
