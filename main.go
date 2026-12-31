@@ -49,6 +49,7 @@ An agent that TaskHub started reports on its task with these. The text comes in 
   taskhub stage <name>   what it is doing: analyzing, planning, implementing, reviewing, finalizing or waiting
   taskhub need           a question to the user, with an answer per line at the end: "- " or, if recommended, "* "
   taskhub plan <number>  the steps of the task, one per line, and the number of the one it is at
+  taskhub plan-file      the path of a plan that it wrote, a markdown file in the task's folder; the task gets a Plan button
   taskhub finish         the task is done, with this result; refused while later steps are open
 
   taskhub agent <start number>   the command of a session that TaskHub opens; it becomes the agent
@@ -61,6 +62,7 @@ An agent that TaskHub started reports on its task with these. The text comes in 
   <data>/tasks.db     the store: tasks, notes and half-written text
   <data>/server.json   port and secret of the running server
   <data>/server.lock   held by the running server; the system frees it when the process dies
+  <data>/plans/        the pages of the plans that were opened
   <data>/theme.json    agterm's colors, for the page on a tablet
   <data>/server.log    why the last server did not start
 
@@ -115,6 +117,8 @@ func (h *hub) command(name string) func(context.Context) error {
 		return h.prompt
 	case "review":
 		return h.review
+	case kindPlanFile:
+		return h.planFile
 	}
 	return nil
 }

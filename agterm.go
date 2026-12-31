@@ -23,6 +23,9 @@ const (
 	endUnsaved = " (unsaved)"
 	endOffline = " (not connected)"
 
+	// The content of a row that shows a page and no terminal.
+	contentPage = "page"
+
 	originFile     = "origin.json"
 	agtermTimeout  = 15 * time.Second
 	selectionSlack = 2 * time.Second
@@ -146,7 +149,7 @@ func listRows(everything []*session) []*session {
 	var rows []*session
 	own := rowPage()
 	for _, s := range everything {
-		if s.Content == "page" && s.RemoteHost == nil && len(s.HTMLOverlays) > 0 && own.MatchString(s.HTMLOverlays[0].Page) {
+		if s.Content == contentPage && s.RemoteHost == nil && len(s.HTMLOverlays) > 0 && own.MatchString(s.HTMLOverlays[0].Page) {
 			rows = append(rows, s)
 		}
 	}

@@ -87,6 +87,8 @@ web 2
 - **The dialog in the session works too.** After a "yes" there, the card stays until the command has finished. "Refuse" lets Claude go on with something else, while "No" in the session stops the turn. A prompt of a background subagent shows only in TaskHub, until you press "Open the session" on it.
 - **Some prompts are answered in the session only:** questions and plans in a dialog, network access from the sandbox, and an input of more than 200,000 characters. The task says that Claude waits there.
 - **A review waits on the task too.** When Claude opens a page with [`webrev`](https://github.com/parMaster/claude-dlc/blob/main/plugins/agterm/skills/webrev/README.md), "Review" shows it in a row beside TaskHub. After Submit you are back in TaskHub. Closing the page only puts the review off, and "Cancel the review" ends it.
+- **A task with a plan has a "Plan" button.** Open the task to see it. It appears when Claude has written a plan as a markdown file in the task's folder. It opens the plan in `webrev`, in a row beside TaskHub, also when the task is done or you have reviewed the plan before. The button stays when the plan moves to a `completed` folder beside it, and goes away when the file is deleted.
+- **Your notes on a plan go to Claude,** and it goes on in the same task. Without notes, nothing is sent. When the session is closed, the task says so, and your notes become a note on it for the next agent. A plan that is still open in its row stays as it was; close it to see a newer version.
 - **An answer to an old question never lands on a new one.** The text comes back with the reason when Claude has asked something new, went on without the answer, is gone, or its conversation was cleared. You can then send it again, keep it as a note, or drop it.
 - **After Esc,** only a text you write later wakes Claude. An older one waits for the next turn.
 - **Open shows the session.** You can answer there too. When the session is closed, the button turns back into Start.
@@ -138,6 +140,7 @@ The agent reports with these commands, which work only in a session that TaskHub
 | `taskhub stage waiting`: something outside holds it up | waiting |
 | `taskhub need`: a question. Lines at its end that start with `- ` are answers, and `* ` marks the recommended one | needs me |
 | `taskhub plan <number>`: all steps, one per line, and the number of the one it is at | left |
+| `taskhub plan-file`: the path of a plan that it wrote, a markdown file in the task's folder | stays |
 | `taskhub finish`: the result. It is refused while steps after the current one are open | done |
 
 The text goes in through a quoted heredoc:
@@ -173,7 +176,7 @@ The first line is the title, and everything below it becomes a note. The folder 
 [`approve-taskhub`](plugins/taskhub/scripts/approve-taskhub.sh) approves these commands, so they work with no permission rule in settings. It stays silent for anything else:
 
 - exactly `taskhub setup` and `taskhub open`
-- the reports `stage`, `plan`, `need` and `finish`, with their text in one quoted heredoc and nothing after it
+- the reports `stage`, `plan`, `plan-file`, `need` and `finish`, with their text in one quoted heredoc and nothing after it
 - `taskhub add <folder>` in the same form, with one folder that holds no shell expansion
 
 Your `PATH` decides which `taskhub` that is. In Codex, the approval comes when Codex asks for permission, and only for the reports and `add`.
@@ -186,7 +189,7 @@ A tablet can use TaskHub in its browser, over a VPN in which this Mac has a fixe
 2. Press "Devices" at the top of TaskHub, then "Switch on". The address of TaskHub appears.
 3. Press "Pair a device", open the address on the tablet, and type the code. It works once, for 5 minutes.
 
-You can add and start tasks there, close the sessions of done tasks, answer questions and permission prompts, and review documents. What needs agterm on the screen stays on the Mac: opening a session, question dialogs, and prompts that are too long to show. The Mac has to be awake, with the VPN connected and the server of TaskHub running.
+You can add and start tasks there, close the sessions of done tasks, answer questions and permission prompts, and review documents. What needs agterm on the screen stays on the Mac: opening a session, question dialogs, and prompts that are too long to show. Reviews and plans open over TaskHub there. The Mac has to be awake, with the VPN connected and the server of TaskHub running.
 
 - **Whoever holds a paired device can start agents and approve commands.** "Remove" in the panel shuts a device out at once. A device that isn't paired gets an empty page.
 - **The page is plain http inside the VPN.** Whoever runs the VPN server could read along.

@@ -463,6 +463,15 @@ REPORT
 Send the whole list again when you reach the next step, or when the steps change.
 "finish" is refused while steps after the current one are open.
 
+When you have written a plan for this task as a markdown file, name the file. This is not the list of steps:
+
+taskhub plan-file <<'REPORT'
+docs/plans/2026-01-31-new-parser.md
+REPORT
+
+The task then has a button that opens the plan. So don't open it for a review yourself, unless the user asks for it.
+Their notes on it reach you as a text from TaskHub.
+
 Never end a turn in silence, because TaskHub then shows the task as stopped. Report need, finish or stage waiting first.
 ` + partBackground + `
 Before you end a turn with a question to the user, report the question:
@@ -533,6 +542,8 @@ func reportForm(kind string) string {
 			"then a line with REPORT"
 	case kindPlan:
 		return "Use: taskhub plan <number of the current step> <<'REPORT', then one step per line, then a line with REPORT"
+	case kindPlanFile:
+		return "Use: taskhub plan-file <<'REPORT', then the path of the plan, then a line with REPORT"
 	}
 	return "Use: taskhub finish <<'REPORT', then the result, then a line with REPORT"
 }

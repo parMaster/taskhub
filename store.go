@@ -32,7 +32,7 @@ const (
 )
 
 var (
-	draftName = regexp.MustCompile(`^(?:new|(?:note|reply|prompt|review):\d{1,15})$`)
+	draftName = regexp.MustCompile(`^(?:new|(?:note|reply|prompt|review|plan):\d{1,15})$`)
 	// The page doesn't take these as a part of @name.
 	notInName = regexp.MustCompile(`[^\p{L}\p{N}_.-]+`)
 )
@@ -138,6 +138,14 @@ func migrations() [][]string {
 		{
 			`ALTER TABLE projects ADD COLUMN last_used REAL NOT NULL DEFAULT 0`,
 			`UPDATE projects SET last_used = coalesce((SELECT max(created) FROM tasks WHERE project = projects.name), 0)`,
+		},
+		{
+			// folder is the one of the task when the agent reported the plan. The page beside TaskHub has a row of its own;
+			// both of its columns are empty while it is closed.
+			`CREATE TABLE plans (
+             id INTEGER PRIMARY KEY AUTOINCREMENT, task INTEGER NOT NULL REFERENCES tasks(id), folder TEXT NOT NULL,
+             file TEXT NOT NULL, reported REAL NOT NULL, copy_row TEXT NOT NULL DEFAULT '', copy_page TEXT NOT NULL DEFAULT '',
+             UNIQUE (task, file))`,
 		},
 	}
 }
@@ -248,11 +256,13 @@ type agent struct {
 
 type task struct {
 	// Agent is nil when no session was ever opened for the task
-	Agent   *agent `json:"agent"`
-	Title   string `json:"title"`
-	Project string `json:"project"`
-	State   string `json:"state"`
-	Notes   []note `json:"notes"`
+	Agent *agent `json:"agent"`
+	// PlanFile is the plan that an agent wrote, or nil
+	PlanFile *planFile `json:"planFile"`
+	Title    string    `json:"title"`
+	Project  string    `json:"project"`
+	State    string    `json:"state"`
+	Notes    []note    `json:"notes"`
 	// Messages are the texts for its agents that the page shows
 	Messages []*message `json:"messages"`
 	ID       int64      `json:"id"`
@@ -545,7 +555,8 @@ func (s *store) snapshot(ctx context.Context) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := errors.Join(addMessages(ctx, tx, byID), addAgents(ctx, tx, byID), addCalls(ctx, tx, byID)); err != nil {
+	err = errors.Join(addMessages(ctx, tx, byID), addAgents(ctx, tx, byID), addCalls(ctx, tx, byID), addPlans(ctx, tx, byID))
+	if err != nil {
 		return nil, err
 	}
 	for query, into := range map[string]map[string]string{

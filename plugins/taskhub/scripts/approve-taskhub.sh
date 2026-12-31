@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash): approves the calls of `taskhub` that the skills and an agent's
 # reports need, so they work without a permission rule in settings. These are exactly
-# `taskhub setup` and `taskhub open`, the reports `taskhub stage`, `plan`, `need` and
-# `finish`, and `taskhub add <folder>`. A report and `add` take their text in a heredoc.
+# `taskhub setup` and `taskhub open`, the reports `taskhub stage`, `plan`, `plan-file`,
+# `need` and `finish`, and `taskhub add <folder>`. A report and `add` take their text in a heredoc.
 #
 # Anything else gets no output, leaving the normal permission flow in charge;
 # this hook never denies. The name is looked up on the PATH, so the user's PATH
@@ -66,6 +66,6 @@ fi
 # `taskhub agent` starts an agent, and no agent has a reason to call it.
 CALL=$(before_heredoc "$COMMAND")
 PLAIN='[A-Za-z0-9/._~-]+' QUOTED='"[^"$`\]+"'
-[[ "$CALL" =~ ^taskhub\ (stage\ [a-z]+|plan\ [0-9]+|need|finish)$ ]] && allow "TaskHub: report on this session's task"
+[[ "$CALL" =~ ^taskhub\ (stage\ [a-z]+|plan\ [0-9]+|plan-file|need|finish)$ ]] && allow "TaskHub: report on this session's task"
 [[ "$CALL" =~ ^taskhub\ add\ ($PLAIN|$QUOTED)$ ]] && allow "TaskHub: add a task without starting it"
 exit 0

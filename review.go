@@ -184,16 +184,16 @@ func (s *server) watchReviews(ctx context.Context) {
 	}
 }
 
-// lookForReviews reports whether a copy is open.
+// lookForReviews reports whether a copy or a plan is open beside TaskHub.
 func (s *server) lookForReviews(ctx context.Context) (bool, error) {
 	s.reviewing.Lock()
 	defer s.reviewing.Unlock()
+	copies, plansErr := s.lookForPlans(ctx)
 	all, err := s.store.reviews(ctx)
 	if err != nil {
 		return false, err
 	}
-	var copies bool
-	var errs []error
+	errs := []error{plansErr}
 	for _, r := range all {
 		errs = append(errs, s.checkReview(ctx, r))
 		copies = copies || r.copyPage != ""
@@ -276,20 +276,28 @@ func samePath(a, b string) bool {
 
 // endReview closes the copy, also one that agterm brought back after a relaunch, and takes the review off the task.
 func (s *server) endReview(ctx context.Context, r *review, lost string) error {
+	if err := closeCopies(ctx, r.copyRow, r.file); err != nil {
+		return err
+	}
+	return s.store.dropReview(ctx, r, lost)
+}
+
+// closeCopies closes the page row with that id, and every other one that shows the file.
+func closeCopies(ctx context.Context, id, file string) error {
 	everything, err := sessions(ctx)
 	if err != nil {
 		return err
 	}
 	for _, row := range everything {
-		isCopy := row.ID == r.copyRow || (len(row.HTMLOverlays) > 0 && samePath(row.HTMLOverlays[0].File, r.file))
-		if row.Content != "page" || !isCopy {
+		isCopy := row.ID == id || (len(row.HTMLOverlays) > 0 && samePath(row.HTMLOverlays[0].File, file))
+		if row.Content != contentPage || !isCopy {
 			continue
 		}
 		if _, err := agterm(ctx, at(row.ID, row.window, "session", "close")...); err != nil {
 			return err
 		}
 	}
-	return s.store.dropReview(ctx, r, lost)
+	return nil
 }
 
 // pendingReview returns a review whose page still waits. Any other one is taken off its task.
@@ -330,12 +338,18 @@ func (s *server) openReview(ctx context.Context, id int64) error {
 	if row := find(everything, r.copyRow); row != nil {
 		return show(ctx, row)
 	}
+	return s.openBeside(ctx, everything, r.file, fmt.Sprintf("Review for #%d", r.task),
+		func(row, page string) error { return s.store.saveCopy(ctx, r, row, page) })
+}
+
+// openBeside shows a file in a row beside TaskHub, and saves which row and page that is.
+func (s *server) openBeside(ctx context.Context, everything []*session, file, name string, save func(row, page string) error) error {
 	beside := ownRow(everything, s.info)
 	if beside == nil {
 		return userError("The row of TaskHub was not found.")
 	}
 	var opened struct{ ID, PageID string }
-	err = agtermJSON(ctx, &opened, at(beside.ID, beside.window, "session", "overlay", "open", "--html", r.file,
+	err := agtermJSON(ctx, &opened, at(beside.ID, beside.window, "session", "overlay", "open", "--html", file,
 		"--page", "--js", "--chromeless", "--follow", "--json")...)
 	if err != nil {
 		return err
@@ -343,10 +357,9 @@ func (s *server) openReview(ctx context.Context, id int64) error {
 	if opened.ID == "" || opened.PageID == "" {
 		return userError("agterm did not say which page it opened.")
 	}
-	if err := s.store.saveCopy(ctx, r, opened.ID, opened.PageID); err != nil {
+	if err := save(opened.ID, opened.PageID); err != nil {
 		return err
 	}
-	name := fmt.Sprintf("Review for #%d", r.task)
 	_, _ = agterm(ctx, at(opened.ID, beside.window, "session", "rename", name)...) //nolint:errcheck // it works under any name
 	return nil
 }

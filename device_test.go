@@ -92,7 +92,8 @@ func (d *tablet) open() bool {
 
 // onlyInAgterm are the writes that no device may send.
 func onlyInAgterm() []string {
-	return []string{"/api/open", "/api/review", "/api/code", "/api/stop", "/api/access", "/api/pairing", "/api/unpair", "/api/theme"}
+	return []string{"/api/open", "/api/review", "/api/plan", "/api/code", "/api/stop", "/api/access", "/api/pairing", "/api/unpair",
+		"/api/theme"}
 }
 
 func TestOnlyAPairedDeviceGetsAnything(t *testing.T) {

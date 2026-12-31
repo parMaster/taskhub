@@ -427,7 +427,7 @@ type change struct {
 	Text                                                  *string
 	Key, Title, Project, State, Name, Folder, As, Address string
 	Agent, Model, Effort                                  string
-	Task, Question, Message, Prompt, Review, Device       int64
+	Task, Question, Message, Prompt, Review, Plan, Device int64
 	Answer, Typed, On                                     bool
 }
 
@@ -479,8 +479,12 @@ func (s *server) write(r *http.Request) (any, error) {
 		go s.stop(ctx)
 		return object{}, nil
 	}
-	if r.URL.Path == "/api/review-page" {
+	switch r.URL.Path {
+	case "/api/review-page":
 		code, err := s.reviewPage(ctx, body.Review)
+		return codeAnswer(code), err
+	case "/api/plan-page":
+		code, err := s.planPage(ctx, body.Plan)
 		return codeAnswer(code), err
 	}
 	return object{}, s.writeAgent(ctx, r.URL.Path, &body)
@@ -508,6 +512,10 @@ func (s *server) writeAgent(ctx context.Context, path string, body *change) erro
 		return s.cancelReview(ctx, body.Review)
 	case "/api/submit-review":
 		return s.submitReview(ctx, body.Review, body.text())
+	case "/api/plan":
+		return s.openPlan(ctx, body.Plan)
+	case "/api/submit-plan":
+		return s.submitPlan(ctx, body.Plan, body.text())
 	case "/api/access":
 		return s.setAccess(ctx, body.On, body.Address)
 	case "/api/pairing":

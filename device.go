@@ -96,9 +96,10 @@ type pairing struct {
 
 // frame is a review page that a device may load once.
 type frame struct {
-	ends   time.Time
-	review *review
-	device int64
+	ends time.Time
+	// draft is the name of the notes that the device saved
+	file, draft string
+	device      int64
 }
 
 // remote is the part of the server that devices reach.
@@ -321,7 +322,8 @@ func (s *server) updateAccess(ctx context.Context) error {
 // onDevices are the writes that a device may send. Everything else belongs to TaskHub in agterm.
 func onDevices() []string {
 	return []string{"/api/task", "/api/note", "/api/state", "/api/draft", "/api/folder", "/api/start", "/api/close", "/api/message",
-		"/api/put-away", "/api/prompt", "/api/cancel-review", "/api/review-page", "/api/submit-review"}
+		"/api/put-away", "/api/prompt", "/api/cancel-review", "/api/review-page", "/api/submit-review", "/api/plan-page",
+		"/api/submit-plan"}
 }
 
 // forDevices answers at the address for devices. The secret of the server is worth nothing there.
@@ -508,6 +510,11 @@ func (s *server) reviewPage(ctx context.Context, id int64) (string, error) {
 	if !samePath(shown.File, r.file) {
 		return "", errReviewOver
 	}
+	return s.newFrame(frame{file: r.file, draft: r.draft(), device: deviceOf(ctx)}), nil
+}
+
+// newFrame returns a code with which a device can load that page once.
+func (s *server) newFrame(f frame) string {
 	s.remote.mu.Lock()
 	defer s.remote.mu.Unlock()
 	for code, f := range s.remote.frames {
@@ -516,8 +523,9 @@ func (s *server) reviewPage(ctx context.Context, id int64) (string, error) {
 		}
 	}
 	code := token(codeBytes)
-	s.remote.frames[code] = frame{review: r, device: deviceOf(ctx), ends: time.Now().Add(frameLife)}
-	return code, nil
+	f.ends = time.Now().Add(frameLife)
+	s.remote.frames[code] = f
+	return code
 }
 
 func (s *server) sendFrame(w http.ResponseWriter, r *http.Request, code string) {
@@ -529,12 +537,12 @@ func (s *server) sendFrame(w http.ResponseWriter, r *http.Request, code string) 
 		fail(w, refusal{"the code is used up or expired", http.StatusUnauthorized})
 		return
 	}
-	text, err := os.ReadFile(f.review.file)
+	text, err := os.ReadFile(f.file)
 	if err != nil {
 		fail(w, errReviewOver)
 		return
 	}
-	saved, err := s.store.draft(withDevice(r.Context(), f.device), f.review.draft())
+	saved, err := s.store.draft(withDevice(r.Context(), f.device), f.draft)
 	if err != nil {
 		fail(w, err)
 		return

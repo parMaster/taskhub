@@ -102,7 +102,7 @@ textarea:focus { border-color: var(--accent); }
 .answers .act { text-align: left; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .answers .act:hover { border-color: var(--accent); } .answers .rec { border-color: var(--needs); }
 .answers span { margin-left: 10px; font-size: 12px; color: var(--needs); }
-.card > .act + .act, .over .act + .act { margin-left: 6px; } .over { margin: 0 0 12px; }
+.card > .act + .act, .over .act + .act { margin-left: 6px; } .over { margin: 0 0 12px; } .over .num { margin-left: 10px; overflow-wrap: anywhere; }
 .start-line { display: flex; flex-wrap: wrap; gap: 6px; } .start-line .act + .act { margin-left: 0; } .start-line select { max-width: 100%; }
 .card .name { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .card pre { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid var(--rule); color: var(--fg); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -350,6 +350,13 @@ const once = async (t, run) => { if (under.has(t.id)) return; under.add(t.id); t
 const openSession = (t) => once(t, () => act('/api/open', {task: t.id}));
 const closeSession = (t) => once(t, async () => { if (await act('/api/close', {task: t.id})) toast('The session of #' + t.id + ' is closed.'); });
 const closeLine = (t) => { const line = el('div', 'over'); line.append(btn('act', 'Close the session', () => closeSession(t))); return line; };
+// the notes on a plan go to the session, so the task says beforehand when there is none
+const planLine = (t) => {
+  const line = el('div', 'over'), p = t.planFile;
+  line.append(btn('act', 'Plan', () => once(t, () => DEVICE ? openFrame(p, 'plan') : act('/api/plan', {plan: p.id}))), el('span', 'num', p.name));
+  if (!t.agent.open || gone(t)) line.append(el('div', 'hint', 'The session is closed, so your notes on the plan stay on the task for the next agent.'));
+  return line;
+};
 const AGENTS = {claude: 'Claude', codex: 'Codex'};
 // what is picked for the next Codex of a task; '' is what Codex's own settings say
 const picked = new Map();
@@ -503,7 +510,7 @@ const promptCard = (t, p) => {
 };
 const reviewCard = (t, r) => {
   const card = el('div', 'card ask'), choices = el('div', 'choices');
-  choices.append(btn('act', 'Review', () => once(t, () => DEVICE ? openFrame(r) : act('/api/review', {review: r.id}))), btn('act', 'Cancel the review', () => once(t, () => act('/api/cancel-review', {review: r.id}))));
+  choices.append(btn('act', 'Review', () => once(t, () => DEVICE ? openFrame(r, 'review') : act('/api/review', {review: r.id}))), btn('act', 'Cancel the review', () => once(t, () => act('/api/cancel-review', {review: r.id}))));
   card.append(callHead(agentName(t) + ' waits for your review', r.created), el('p', '', r.name), choices);
   return card;
 };
@@ -604,10 +611,10 @@ const detail = (t) => {
   drawCalls(t, calls, send.firstChild);
   send.hidden = !(t.agent && (t.agent.reachable || send.firstChild.value));
   if (canStart(t)) loadModels();
-  const sign = JSON.stringify([t.agent, t.state, t.messages, t.messages.map(slow), canStart(t) && [models, pickOf(t)]]);
+  const sign = JSON.stringify([t.agent, t.planFile, t.state, t.messages, t.messages.map(slow), canStart(t) && [models, pickOf(t)]]);
   if (cards.dataset.sign !== sign) {
     cards.dataset.sign = sign;
-    cards.replaceChildren(...(canStart(t) ? [startLine(t)] : []), ...(t.state === 'done' && t.agent && t.agent.open ? [closeLine(t)] : []), ...(asks(t) ? [askCard(t)] : []), ...(t.agent && t.agent.ending && t.state !== 'done' ? [endCard(t)] : []));
+    cards.replaceChildren(...(t.planFile && t.agent ? [planLine(t)] : []), ...(canStart(t) ? [startLine(t)] : []), ...(t.state === 'done' && t.agent && t.agent.open ? [closeLine(t)] : []), ...(asks(t) ? [askCard(t)] : []), ...(t.agent && t.agent.ending && t.state !== 'done' ? [endCard(t)] : []));
     more.replaceChildren(...t.messages.map((m) => textCard(t, m)),
       ...(t.agent && t.agent.plan ? [stepsCard(t)] : []), ...(t.agent && t.agent.result ? [resultCard(t.agent.result)] : []));
   }
@@ -662,14 +669,14 @@ const drawDevices = async () => {
 
 // --- a review on a tablet
 
-// The page of a review runs in a frame without an origin. It can only send messages, and TaskHub acts on them for that review alone.
+// The page of a review or a plan runs in a frame without an origin. It can only send messages, and TaskHub acts on them for that one alone.
 let reviewing = null;
 const closeFrame = () => { if (reviewing) reviewing.box.remove(); reviewing = null; };
-const openFrame = async (r) => {
+const openFrame = async (r, kind) => {
   if (reviewing) return;
   let got;
   // after the drafts that are under way, because the page brings its saved notes along
-  try { got = await send('/api/review-page', {review: r.id}); } catch (e) { if (refused(e)) toast(e.message); else failed(e); await refresh(); return; }
+  try { got = await send('/api/' + kind + '-page', {[kind]: r.id}); } catch (e) { if (refused(e)) toast(e.message); else failed(e); await refresh(); return; }
   if (reviewing) return;
   const box = el('div', 'frame'), bar = el('div', 'bar'), page = el('iframe');
   bar.append(btn('act', 'Back to TaskHub', closeFrame), el('span', '', r.name));
@@ -677,16 +684,18 @@ const openFrame = async (r) => {
   page.style.opacity = '0';
   page.addEventListener('load', () => { page.style.opacity = ''; }, {once: true});
   page.src = '/review/' + got.code; box.append(bar, page);
-  reviewing = {id: r.id, box, page}; document.body.append(box);
+  reviewing = {id: r.id, kind, box, page}; document.body.append(box);
 };
 addEventListener('message', async (e) => {
   const now = reviewing, said = e.data;
   if (!now || e.source !== now.page.contentWindow || !said) return;
-  const name = 'review:' + now.id;
+  const name = now.kind + ':' + now.id;
   if (typeof said.saved === 'string') { drafts[name] = said.saved; dirty.set(name, true); showTitle(); saveDraft(name); return; }
   const submits = said.call === 'session.overlay.submit' && typeof said.value === 'string';
   if (!submits && said.call !== 'session.overlay.close') return;
-  try { await send(submits ? '/api/submit-review' : '/api/cancel-review', {review: now.id, text: submits ? said.value : ''}); } catch (error) {
+  // nobody waits for a plan, so closing it is the same as having no notes
+  const path = submits || now.kind === 'plan' ? '/api/submit-' + now.kind : '/api/cancel-review';
+  try { await send(path, {[now.kind]: now.id, text: submits ? said.value : ''}); } catch (error) {
     now.page.contentWindow?.postMessage({id: said.id, error: error.status ? error.message : 'The Mac does not answer.'}, '*');
     return;
   }
@@ -696,7 +705,7 @@ addEventListener('message', async (e) => {
 });
 // it was answered on the Mac, or its session closed; the server makes a note of what was written here
 const checkFrame = () => {
-  if (!reviewing || data.tasks.some((t) => t.agent && t.agent.reviews.some((r) => r.id === reviewing.id))) return;
+  if (!reviewing || reviewing.kind !== 'review' || data.tasks.some((t) => t.agent && t.agent.reviews.some((r) => r.id === reviewing.id))) return;
   closeFrame(); toast('This review is over. What you wrote is a note on the task.');
 };
 

@@ -2,6 +2,18 @@
 
 Versions of the program `taskhub` and of its plugin, newest first.
 
+## taskhub 0.13.0 - 2026-12-31
+
+Update the plugin to 1.1.0 together with this. An older one makes the agent ask for permission to name its plan.
+
+- When an agent has written a plan, the opened task shows "Plan". It opens the plan in Webrev, in a row beside TaskHub or
+  over TaskHub on a tablet. The button stays when the task is done and when the plan moves to `completed/`.
+- Your notes on the plan go to the session of the task. If that session is closed, they become a note on the task.
+
+## plugin 1.1.0 - 2026-12-31
+
+- The hook approves `taskhub plan-file`, with which an agent names the plan that it wrote.
+
 ## taskhub 0.12.1 - 2026-12-31
 
 - An opened task no longer disappears when the agent finishes it or goes on with it. It stays open in its place, so you

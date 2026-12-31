@@ -54,6 +54,9 @@ REPORT" \
 Find the callers
 Change them
 REPORT" \
+  "taskhub plan-file <<'REPORT'
+docs/plans/2026-01-31-new parser.md
+REPORT" \
   "taskhub need <<'REPORT'
 Should old clients keep the old body?
 * Keep it
@@ -97,6 +100,10 @@ REPORT" \
 x
 REPORT" \
   "taskhub plan 2" \
+  "taskhub plan-file docs/plan.md" \
+  "taskhub plan-file 2 <<'REPORT'
+x
+REPORT" \
   "taskhub plan <<'REPORT'
 x
 REPORT" \
