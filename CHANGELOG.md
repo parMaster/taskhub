@@ -2,6 +2,10 @@
 
 Versions of the program `taskhub` and of its plugin, newest first.
 
+## taskhub 0.11.1 - 2026-12-31
+
+- On a tablet, TaskHub keeps its background visible while a Webrev review loads so the screen no longer flashes white.
+
 ## taskhub 0.11.0 - 2026-12-31
 
 - TaskHub has its own repository. Install it from `github.com/parMaster/taskhub@latest` from now on; the old address stays

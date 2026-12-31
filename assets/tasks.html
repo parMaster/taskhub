@@ -663,6 +663,9 @@ const openFrame = async (r) => {
   if (reviewing) return;
   const box = el('div', 'frame'), bar = el('div', 'bar'), page = el('iframe');
   bar.append(btn('act', 'Back to TaskHub', closeFrame), el('span', '', r.name));
+  // Keep the themed backdrop visible through the download without disturbing layout or focus.
+  page.style.opacity = '0';
+  page.addEventListener('load', () => { page.style.opacity = ''; }, {once: true});
   page.src = '/review/' + got.code; box.append(bar, page);
   reviewing = {id: r.id, box, page}; document.body.append(box);
 };
