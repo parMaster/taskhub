@@ -29,7 +29,31 @@ Then the plugins, in Claude Code:
 
 To run Codex on tasks, install both plugins in Codex too.
 
-Update the program with the same `go install`, and the plugin at the same time, because its hook approves the commands that agents report with. In a checkout, `make install` installs what is there.
+Update the program with the same `go install`, and the plugin at the same time, because its hook approves the commands that agents report with. In a checkout, `make install` installs what is there. If Claude Code refuses to update the plugin, see the next section.
+
+### Known issue: Claude Code can't update the plugin
+
+Seen with Claude Code 2.1.358. The plugin installs fine, but a later update stops with this message:
+
+```
+Failed to refresh marketplace 'parmaster-taskhub': Not updated: GitHub didn't say whether this is still the same repository. Try again later.
+```
+
+In `/plugin` it reads "1 marketplace could not be refreshed: parmaster-taskhub". Trying again later doesn't help. The likely cause is that this repository uses SHA-256 hashes: Claude Code refreshes a SHA-1 marketplace without trouble, and adding this one from scratch works too.
+
+So add it again, each time you want a newer plugin:
+
+1. Run these in Claude Code. The first one also uninstalls the plugin, and the last one brings it back in the newest version:
+
+   ```
+   /plugin marketplace remove parmaster-taskhub
+   /plugin marketplace add parMaster/taskhub
+   /plugin install taskhub@parmaster-taskhub
+   ```
+
+2. Run `/reload-plugins` in the sessions that are open, or restart them.
+
+Your tasks, the shortcut and paired devices stay as they are, because the program keeps them and not the plugin. Codex isn't affected.
 
 ### From the agterm plugin 4.10.0 or older
 
