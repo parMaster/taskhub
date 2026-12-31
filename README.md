@@ -57,7 +57,7 @@ web 2
  ◌ #43  New logo files from design               waiting    5h
 ```
 
-- **Add a task** by typing one line and pressing Enter. On a tablet, you can also tap **Add** at the right edge of the field. `@name` anywhere in the line picks the project. Without one, the task goes to the project shown at the right, which is the one of the newest task.
+- **Add a task** by typing one line and pressing Enter. On a tablet, you can also tap **Add** at the right edge of the field. Click the blue label to choose a project, or type `@name` anywhere in the line. Without one, the task goes to the project shown at the right, which is the one of the newest task.
 - **Or name a folder:** `@~/src/api Fix the export` puts the task into the project of that folder.
 - **Finish it:** click the circle. Click it again under "done" to reopen the task.
 - **Click a task** to set its state (left, needs me, waiting, done) and to add notes. Cmd-Enter saves a note. Addresses that start with `https://` become links.
@@ -76,7 +76,7 @@ web 2
        stopped without a report  I changed the handler. The tests …
 ```
 
-- **The first start in a project asks for its folder,** and suggests the folders of open sessions.
+- **The first start in a project asks for its folder,** just like “set” or “change” below. Choose from up to six recently used TaskHub folders or enter a path manually.
 - **A folder leads to its project.** Open a task and press "change" or "set" to give it a folder. Only that task moves. The folder of a project is the root of its repo, so any folder inside the repo works too.
 - **A folder without a project gets one,** named after the root of its repo. If another folder has that name already, the parent folder's name goes in front, like `work-api`. A name you chose with `@name` stays when its first start asks for the folder.
 - **"general" holds the tasks without a project,** and never has a folder. Such a task moves to the project of the folder you give it.
@@ -92,6 +92,7 @@ web 2
 - **Open shows the session.** You can answer there too. When the session is closed, the button turns back into Start.
 - **When Claude is finished,** the task moves to "done" and keeps the result.
 - **Close a session you no longer need.** Open the done task and press "Close the session". Claude ends with it, and the task stays. Undo in agterm (Cmd-Z) brings the session back for a moment, unless agterm's settings turn undo off. A session with companions has to be closed in agterm, because they would close too.
+- **The circle fills up like a pie** as Claude completes its steps. It stays empty during the first step, and when Claude reported no steps.
 - **The opened task lists the steps,** if Claude reported some, and marks the ones that are done.
 - **Silence turns the row orange too.** The row says why: Claude ended its turn without a report, hit an error or a usage limit, was interrupted with Esc, lost the task because its conversation was cleared, or is gone because its session closed. The opened task shows Claude's last message. Your next prompt in the session clears it, and so does the next report.
 - **Work in the background is not silence.** While a command still runs after the turn, the row names that command.

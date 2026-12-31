@@ -34,7 +34,11 @@ main { max-width: 920px; margin: 0 auto; padding: 0 24px 60px; }
 .capture input { flex: 1; min-width: 0; padding: 11px 14px; border: 0; outline: 0; background: none; color: var(--fg); font: inherit; }
 .capture .act { align-self: stretch; min-height: 44px; border: 0; border-left: 1px solid var(--rule); border-radius: 0 5px 5px 0; color: var(--label); }
 .capture .act:active { background: var(--rule); }
-.chip:empty { display: none; }
+.chip { position: relative; display: flex; align-items: center; max-width: 45%; }
+.chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chip::after { content: "▾"; margin-left: 6px; }
+.chip:focus-within { outline: 2px solid var(--accent); }
+.chip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .chip { margin-right: 14px; padding: 1px 9px; border: 0; border-radius: 4px; font: 13px/1.7 var(--mono); color: var(--label);
   background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .under { display: flex; gap: 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -52,9 +56,11 @@ h2 span { margin-left: 8px; font-weight: 400; color: var(--faint); }
 .tag { font-size: 12px; } .age { width: 3.2em; text-align: right; font-size: 12px; color: var(--faint); }
 .needs .tag { color: var(--needs); } .waiting .tag { color: var(--wait); }
 .waiting .t { color: var(--muted); }
-.box { width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--edge); border-radius: 50%; background: none; cursor: pointer; }
+.box { width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--edge); border-radius: 50%; cursor: pointer;
+  /* a pie of the steps that are done */
+  background: conic-gradient(var(--pie, var(--accent)) var(--part, 0%), transparent 0) padding-box; }
 .box:hover { border-color: var(--done); }
-.needs .box { border-color: var(--needs); } .waiting .box { border-style: dashed; border-color: var(--wait); }
+.needs .box { border-color: var(--needs); --pie: var(--needs); } .waiting .box { border-style: dashed; border-color: var(--wait); --pie: var(--wait); }
 .done .box { border-color: var(--done); background: var(--done); }
 .done .t { color: var(--faint); text-decoration: line-through; }
 .detail { margin: 2px 0 12px 38px; padding: 10px 14px; border-left: 2px solid var(--rule); font-size: 16px; }
@@ -123,7 +129,7 @@ textarea:focus { border-color: var(--accent); }
   <div class="top">
     <form class="capture" id="capture">
       <input id="new" autocomplete="off" spellcheck="false" placeholder="New task, Enter to save. @project or @~/folder says where">
-      <span class="chip" id="chip"></span>
+      <label class="chip" title="Choose project"><span id="chip"></span><select id="projects" aria-label="Choose project"></select></label>
       <button class="act touch" id="add">Add</button>
     </form>
     <div class="under" id="tabs"></div>
@@ -612,6 +618,7 @@ const row = (t) => {
   const r = reuse('row:' + t.id, JSON.stringify([t.state, t.title, t.changed, t.agent, t.messages.map((m) => m.state)]), () => {
     const r = el('div'), time = el('span', 'age'); r.tabIndex = 0; time.dataset.at = t.changed;
     const box = btn('box', '', () => set(t, t.state === 'done' ? 'left' : 'done')); box.title = t.state === 'done' ? 'Reopen' : 'Done';
+    const p = t.agent && t.agent.plan; if (p) box.style.setProperty('--part', 100 * (p.current - 1) / p.steps.length + '%');
     const mid = el('span', 'mid'), line = said(t); mid.append(el('span', 't', t.title)); if (line) mid.append(line);
     r.append(box, el('span', 'num', '#' + t.id), mid, el('span', 'tag', ['needs', 'waiting'].includes(shownState(t)) ? STATES[shownState(t)] : ''), agentButton(t), time);
     r.onclick = () => { openId = openId === t.id ? null : t.id; draw(); };
@@ -727,7 +734,30 @@ const parse = (text) => {
   const f = FOLDER.exec(text), m = f || PROJECT.exec(text), title = (m ? text.replace(m[0], ' ') : text).replace(/\s+/g, ' ').trim();
   return f ? {folder: f[1], title} : {project: m ? m[1] : data ? data.project : '', title};
 };
-const showChip = () => { const p = parse($('new').value), to = p.folder || p.project; $('chip').textContent = to && '@' + to; };
+const projects = $('projects');
+let projectData;
+const showChip = () => {
+  if (!data) return;
+  const p = parse($('new').value), current = p.folder || p.project;
+  $('chip').textContent = '@' + current;
+  // Keep the native picker intact while typing or polling.
+  if (projectData !== data) {
+    projectData = data;
+    const names = new Set([...data.tasks.map(t => t.project), ...Object.keys(data.folders), NO_PROJECT]);
+    projects.replaceChildren(new Option(), ...Array.from(names, name => new Option('@' + name, name)));
+  }
+  projects.value = current;
+  const extra = projects.options[0];
+  extra.hidden = projects.selectedIndex > 0;
+  if (!extra.hidden) { extra.text = '@' + current; projects.selectedIndex = 0; }
+};
+projects.onchange = () => {
+  const field = $('new'), title = parse(field.value).title;
+  field.value = '@' + projects.value + ' ' + title;
+  field.oninput();
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+};
 $('new').oninput = () => { typed('new', $('new').value); showChip(); };
 $('capture').onsubmit = async (e) => {
   e.preventDefault(); const p = parse($('new').value); if (!p.title || !data) return;

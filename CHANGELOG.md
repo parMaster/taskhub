@@ -2,6 +2,13 @@
 
 Versions of the program `taskhub` and of its plugin, newest first.
 
+## taskhub 0.12.0 - 2026-12-31
+
+- The circle of a task fills up like a pie as the agent completes its steps.
+- Click the blue label in the task field to choose a project from a list. Typing `@name` still works.
+- When a task needs a folder, TaskHub suggests up to six recently used project folders instead of the folders of open
+  sessions.
+
 ## taskhub 0.11.2 - 2026-12-31
 
 - On a tablet, the Add button fills the height of the task field and gives visual feedback when tapped.

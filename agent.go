@@ -308,28 +308,6 @@ func typedFolder(folder string) (string, error) {
 	return folder, nil
 }
 
-// suggestions are folders of open sessions, those that are named like the project first.
-func suggestions(ctx context.Context, project string) ([]string, error) {
-	everything, err := sessions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var named, others []string
-	for _, s := range everything {
-		short := fromHome(s.Cwd)
-		switch {
-		case s.RemoteHost != nil || s.Cwd == os.Getenv("HOME") || !filepath.IsAbs(s.Cwd) || !isDir(s.Cwd) ||
-			slices.Contains(named, short) || slices.Contains(others, short):
-		case strings.EqualFold(filepath.Base(s.Cwd), project):
-			named = append(named, short)
-		default:
-			others = append(others, short)
-		}
-	}
-	found := slices.Concat([]string{}, named, others)
-	return found[:min(len(found), maxSuggestions)], nil
-}
-
 // --- the commands inside the agent's session
 
 // openOwnStore opens the store that is there; a report must not create one.

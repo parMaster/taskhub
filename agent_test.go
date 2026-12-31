@@ -514,19 +514,26 @@ func TestTheServerTakesTheFolderFromTheFirstProject(t *testing.T) {
 	}
 }
 
-func TestFoldersOfOpenSessionsAreSuggested(t *testing.T) {
+func TestRecentFoldersAreSuggested(t *testing.T) {
 	b := newAgent(t)
-	home := os.Getenv("HOME")
-	for _, name := range []string{"api", "docs"} {
-		b.ok(os.Mkdir(filepath.Join(home, name), privateDir)) //nolint:gosec // a folder of the test
+	for _, name := range []string{"api", "docs", "unused"} {
+		b.ok(os.Mkdir(filepath.Join(os.Getenv("HOME"), name), privateDir)) //nolint:gosec // a folder of the test
 	}
-	in := func(id, folder string) map[string]any { return map[string]any{"id": id, "cwd": folder} }
-	remote := in("6", b.folder)
-	remote["remoteHost"] = "elsewhere"
-	b.windows(window("w1", in("1", home+"/docs"), in("2", home), in("3", home+"/api"), in("4", home+"/docs"),
-		in("5", home+"/gone"), remote, plain("7")))
-	_, text := b.request(b.info, http.MethodGet, "/api/suggestions?project=api", "", nil)
-	equal(t, "suggestions", text, `{"folders":["~/api","~/docs"]}`)
+	b.windows(window("w1", map[string]any{"id": "1", "cwd": filepath.Join(os.Getenv("HOME"), "unused")}))
+	check := func(project, want string) {
+		t.Helper()
+		_, text := b.request(b.info, http.MethodGet, "/api/suggestions?project="+project, "", nil)
+		equal(t, "suggestions", text, want)
+	}
+	check("web", `{"folders":[]}`)
+	for _, folder := range []string{"~/api", "~/docs", "~/api"} {
+		b.post(b.info, "/api/folder", object{"task": 1, "folder": folder})
+	}
+	check("general", `{"folders":["~/api","~/docs","~/my web"]}`)
+	b.post(b.info, "/api/task", object{"key": "b", "title": "Another", "project": "web"})
+	check("api", `{"folders":["~/my web","~/docs"]}`)
+	b.ok(os.Remove(b.folder))
+	check("api", `{"folders":["~/docs"]}`)
 }
 
 func TestATaskHasOneLiveSession(t *testing.T) {

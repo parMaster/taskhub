@@ -135,6 +135,10 @@ func migrations() [][]string {
 			`ALTER TABLE starts ADD COLUMN model TEXT NOT NULL DEFAULT ''`,
 			`ALTER TABLE starts ADD COLUMN effort TEXT NOT NULL DEFAULT ''`,
 		},
+		{
+			`ALTER TABLE projects ADD COLUMN last_used REAL NOT NULL DEFAULT 0`,
+			`UPDATE projects SET last_used = coalesce((SELECT max(created) FROM tasks WHERE project = projects.name), 0)`,
+		},
 	}
 }
 
@@ -406,6 +410,9 @@ func insertTask(ctx context.Context, tx *sql.Tx, key, title, project string) (in
 	at := now()
 	err := tx.QueryRowContext(ctx, `INSERT INTO tasks (key, title, project, state, created, changed)
 		VALUES (?, ?, ?, 'left', ?, ?) RETURNING id`, key, title, project, at, at).Scan(&id)
+	if err == nil {
+		err = touchProject(ctx, tx, project)
+	}
 	return id, err
 }
 
@@ -638,6 +645,33 @@ func addCalls(ctx context.Context, tx *sql.Tx, byID map[int64]*task) error {
 
 // --- the project of a folder
 
+func touchProject(ctx context.Context, tx *sql.Tx, project string) error {
+	_, err := tx.ExecContext(ctx, "UPDATE projects SET last_used = ? WHERE name = ?", now(), project)
+	return err
+}
+
+// suggestions skips the folder already in the field and folders that no longer exist.
+func (s *store) suggestions(ctx context.Context, project string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT folder FROM projects
+		WHERE folder != coalesce((SELECT folder FROM projects WHERE name = ?), '')
+		GROUP BY folder ORDER BY max(last_used) DESC, folder`, project)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	found := []string{}
+	for len(found) < maxSuggestions && rows.Next() {
+		var folder string
+		if err := rows.Scan(&folder); err != nil {
+			return nil, err
+		}
+		if isDir(folder) {
+			found = append(found, fromHome(folder))
+		}
+	}
+	return found, rows.Err()
+}
+
 // moveTask puts a task into the project of a folder, and returns that project.
 func (s *store) moveTask(ctx context.Context, id int64, folder string) (string, error) {
 	var project string
@@ -652,8 +686,10 @@ func (s *store) moveTask(ctx context.Context, id int64, folder string) (string, 
 		if project, err = projectOf(ctx, tx, folder, project); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE tasks SET project = ? WHERE id = ?", project, id)
-		return err
+		if _, err = tx.ExecContext(ctx, "UPDATE tasks SET project = ? WHERE id = ?", project, id); err != nil {
+			return err
+		}
+		return touchProject(ctx, tx, project)
 	})
 	return project, err
 }

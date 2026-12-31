@@ -415,7 +415,7 @@ func (s *server) read(r *http.Request) (any, error) {
 	case "/api/devices":
 		return s.panel(r.Context())
 	case "/api/suggestions":
-		found, err := suggestions(r.Context(), r.URL.Query().Get("project"))
+		found, err := s.store.suggestions(r.Context(), r.URL.Query().Get("project"))
 		return object{"folders": found}, err
 	}
 	return nil, refusal{"no such address", http.StatusNotFound}

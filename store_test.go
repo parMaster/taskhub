@@ -30,12 +30,9 @@ func (b *sandbox) add(st *store, key string) int64 {
 // addOld makes a store of an older version with one task in it.
 func (b *sandbox) addOld(version int) {
 	b.Helper()
-	st := b.store(migrations()[:version])
-	// addTask also writes to the drafts, whose table had another form
-	b.ok(st.write(b.Context(), func(tx *sql.Tx) error {
-		_, err := insertTask(b.Context(), tx, "a", "t", "web")
-		return err
-	}))
+	b.store(migrations()[:version])
+	// Write the old schema directly, before projects tracked recent use.
+	b.sql("INSERT INTO tasks (key, title, project, state, created, changed) VALUES ('a', 't', 'web', 'left', 1, 1)")
 }
 
 func (b *sandbox) snapshot(st *store) *snapshot {
