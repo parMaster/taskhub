@@ -23,8 +23,8 @@ const (
 
 	// The first words of every text that the agent gets from TaskHub.
 	messageLabel = "[TaskHub]"
-	// The mailbox only rings. The plugin knows a ring by its first words; an older one shows it to the agent.
-	// The words in brackets stay as they are, because the plugin updates separately and looks for exactly these.
+	// The mailbox only rings. The agterm plugin knows a ring by its first words; an older one shows it to the agent.
+	// The words in brackets stay as they are, because that plugin updates separately and looks for exactly these.
 	ringMark = "[task list ring]"
 	ring     = ringMark + " The user wrote a text for this session in TaskHub. " +
 		"If you can read this, the agterm plugin is too old to deliver it. Ask the user to update the plugin."

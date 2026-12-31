@@ -1,0 +1,11 @@
+{
+  "name": "taskhub",
+  "description": "Connects Claude Code and Codex to TaskHub, a task list in agterm — set it up and open it, add a task from any session, and let an agent that works on a task report, ask and take answers there",
+  "version": "1.0.0",
+  "author": {
+    "name": "parmaster"
+  },
+  "homepage": "https://github.com/parMaster/taskhub",
+  "repository": "https://github.com/parMaster/taskhub",
+  "license": "MIT"
+}

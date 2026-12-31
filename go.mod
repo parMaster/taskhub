@@ -1,4 +1,4 @@
-module github.com/parMaster/claude-dlc/taskhub
+module github.com/parMaster/taskhub
 
 go 1.26.0
 

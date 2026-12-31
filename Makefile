@@ -9,11 +9,12 @@ install:
 
 # install the newest release; this checkout stays as it is
 update:
-	go install github.com/parMaster/claude-dlc/taskhub@latest
+	go install github.com/parMaster/taskhub@latest
 
 test:
 	go test ./...
 	golangci-lint run ./...
+	bash tests/run.sh
 
 # build this checkout and open it beside the real TaskHub; delete the folder to start over
 # The claude beside it loads this checkout's plugin, whose hook approves the report commands.
@@ -23,6 +24,6 @@ try:
 	go build -o "$(TRY)/bin/taskhub" .
 	@claude=$$(PATH=$$(printf '%s' "$$PATH" | tr ':' '\n' | grep -vxF "$(TRY)/bin" | paste -sd: -) command -v claude) || \
 		{ echo "claude is not on the PATH" >&2; exit 1; }; \
-		printf '#!/bin/sh\nexec "%s" --plugin-dir "%s" "$$@"\n' "$$claude" "$(abspath ../plugins/agterm)" > "$(TRY)/bin/claude"
+		printf '#!/bin/sh\nexec "%s" --plugin-dir "%s" "$$@"\n' "$$claude" "$(abspath plugins/taskhub)" > "$(TRY)/bin/claude"
 	chmod 755 "$(TRY)/bin/claude"
 	TASKHUB_DATA="$(TRY)/data" "$(TRY)/bin/taskhub" open

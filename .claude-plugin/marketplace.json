@@ -1,0 +1,14 @@
+{
+  "name": "parmaster-taskhub",
+  "description": "TaskHub, a task list in agterm that starts Claude Code or Codex on a task",
+  "owner": {
+    "name": "parmaster"
+  },
+  "plugins": [
+    {
+      "name": "taskhub",
+      "source": "./plugins/taskhub",
+      "description": "Connects Claude Code and Codex to TaskHub, a task list in agterm — set it up and open it, add a task from any session, and let an agent that works on a task report, ask and take answers there"
+    }
+  ]
+}

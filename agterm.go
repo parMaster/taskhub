@@ -332,7 +332,7 @@ func (h *hub) open(ctx context.Context) error {
 		return err
 	}
 	if !isDir(dataDir()) {
-		return userError("TaskHub is not set up. Run /agterm:tasks first.")
+		return userError("TaskHub is not set up. Run /taskhub:tasks first.")
 	}
 	if os.Getenv("AGT_SOCKET") != "" {
 		return h.openList(ctx, os.Getenv("AGT_SESSION_ID"), os.Getenv("AGT_WINDOW_ID"), true)

@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	installLine = "go install github.com/parMaster/claude-dlc/taskhub@latest"
+	installLine = "go install github.com/parMaster/taskhub@latest"
 	exitUsage   = 2
 
 	// This variable names another store folder, which gets a server and a row of its own.
@@ -52,10 +52,10 @@ An agent that TaskHub started reports on its task with these. The text comes in 
   taskhub finish         the task is done, with this result; refused while later steps are open
 
   taskhub agent <start number>   the command of a session that TaskHub opens; it becomes the agent
-  taskhub turn                   for the agterm plugin's hooks in that session: a turn began or ended, as JSON
+  taskhub turn                   for the taskhub plugin's hooks in that session: a turn began or ended, as JSON
   taskhub deliver <how>          for the same hooks: print what the user wrote to the agent on the page, once
   taskhub prompt                 for the same hooks: show a permission prompt on the task, wait, print the user's answer
-  taskhub review                 for the plugin's webrev.py in that session: show on the task that a page waits for the user
+  taskhub review                 for webrev.py of the agterm plugin in that session: show on the task that a page waits for the user
 
   <data> is $TASKHUB_DATA if that is set, for a test build with tasks of its own.
   <data>/tasks.db     the store: tasks, notes and half-written text
@@ -98,7 +98,7 @@ func newHub(in io.Reader, out io.Writer) *hub {
 func (h *hub) say(parts ...any) { _, _ = fmt.Fprintln(h.out, parts...) }
 
 // command returns what a name stands for, or nil.
-// The plugin and agterm call commands by name and update separately, so a name never goes away.
+// The plugins and agterm call commands by name and update separately, so a name never goes away.
 func (h *hub) command(name string) func(context.Context) error {
 	switch name { // those with arguments are in withArguments
 	case "setup":

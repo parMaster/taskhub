@@ -347,7 +347,7 @@ func TestOpenSaysWhyTheServerDidNotStart(t *testing.T) {
 func TestNothingHappensOutsideAgtermOrWithoutSetup(t *testing.T) {
 	b := newAgterm(t)
 	b.ok(os.RemoveAll(b.data))
-	if code, _, err := b.run("open"); code != 1 || !strings.Contains(err, "/agterm:tasks") {
+	if code, _, err := b.run("open"); code != 1 || !strings.Contains(err, "/taskhub:tasks") {
 		t.Errorf("got %d %q", code, err)
 	}
 	b.quiet("launched")
