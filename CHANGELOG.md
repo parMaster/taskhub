@@ -2,6 +2,11 @@
 
 Versions of the program `taskhub` and of its plugin, newest first.
 
+## taskhub 0.12.1 - 2026-12-31
+
+- An opened task no longer disappears when the agent finishes it or goes on with it. It stays open in its place, so you
+  can read the result and write back. It moves once you close it, open another task or switch the tab.
+
 ## taskhub 0.12.0 - 2026-12-31
 
 - The circle of a task fills up like a pie as the agent completes its steps.

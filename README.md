@@ -91,6 +91,7 @@ web 2
 - **After Esc,** only a text you write later wakes Claude. An older one waits for the next turn.
 - **Open shows the session.** You can answer there too. When the session is closed, the button turns back into Start.
 - **When Claude is finished,** the task moves to "done" and keeps the result.
+- **An opened task stays where it is,** also when it is finished or goes on after your answer. It moves to its new place once you close it, open another task or switch the tab.
 - **Close a session you no longer need.** Open the done task and press "Close the session". Claude ends with it, and the task stays. Undo in agterm (Cmd-Z) brings the session back for a moment, unless agterm's settings turn undo off. A session with companions has to be closed in agterm, because they would close too.
 - **The circle fills up like a pie** as Claude completes its steps. It stays empty during the first step, and when Claude reported no steps.
 - **The opened task lists the steps,** if Claude reported some, and marks the ones that are done.

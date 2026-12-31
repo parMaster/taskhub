@@ -700,18 +700,25 @@ const checkFrame = () => {
   closeFrame(); toast('This review is over. What you wrote is a note on the task.');
 };
 
+// The opened task keeps the place where the user opened it, also when its new state belongs to another tab.
+// It moves only after the user closes it, so it can't vanish while they read or write in it.
+let held = null;
+const rank = (t) => held && held.id === t.id ? held.rank : RANK[shownState(t)];
+
 const draw = () => {
   if (!data) return;
   const shows = (k) => (t) => k === 'open' ? shownState(t) !== 'done' : shownState(t) === k;
+  const opened = data.tasks.find((t) => t.id === openId);
+  if (!opened) held = null; else if (!held || held.id !== openId) held = {id: openId, rank: RANK[shownState(opened)]};
   TABS.forEach(([k, text, cls], i) => {
     const label = data.tasks.filter(shows(k)).length + ' ' + text;
     if (tabs[i].textContent !== label) tabs[i].textContent = label;
     tabs[i].className = 'tab' + (view === k ? ' on' : '') + cls;
   });
   // the newest task comes first, so the projects come in the order of their newest task
-  const shown = data.tasks.filter(shows(view)), wanted = [];
+  const shown = data.tasks.filter((t) => t === opened || shows(view)(t)), wanted = [];
   for (const name of new Set(shown.map((t) => t.project))) {
-    const mine = shown.filter((t) => t.project === name).sort((a, b) => RANK[shownState(a)] - RANK[shownState(b)] || b.id - a.id);
+    const mine = shown.filter((t) => t.project === name).sort((a, b) => rank(a) - rank(b) || b.id - a.id);
     wanted.push(heading(name, mine.length));
     for (const t of mine) { wanted.push(row(t)); if (openId === t.id) wanted.push(detail(t)); }
   }
@@ -761,7 +768,7 @@ projects.onchange = () => {
 $('new').oninput = () => { typed('new', $('new').value); showChip(); };
 $('capture').onsubmit = async (e) => {
   e.preventDefault(); const p = parse($('new').value); if (!p.title || !data) return;
-  if (await submit('new', $('new'), '/api/task', p)) { view = 'open'; draw(); }
+  if (await submit('new', $('new'), '/api/task', p)) { if (view !== 'open') openId = null; view = 'open'; draw(); }
 };
 
 const start = () => {
