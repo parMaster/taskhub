@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          # this repo uses SHA-256, and the action would set up a SHA-1 one to fetch it into
+          GIT_DEFAULT_HASH: sha256
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -20,4 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
       - run: bash tests/run.sh
